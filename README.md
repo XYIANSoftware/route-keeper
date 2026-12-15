@@ -73,7 +73,7 @@ supabase start      # local stack (needs Docker), prints the API URL and anon ke
 supabase db reset   # applies supabase/migrations
 ```
 
-For a hosted project, `supabase link` it and run `supabase db push`.
+For a new hosted project, `supabase link` it and run `supabase db push`. The migration is a baseline for an empty database.
 
 6. Run the development server:
 
