@@ -1,0 +1,13 @@
+// Public Supabase settings. Next.js inlines NEXT_PUBLIC_* at build time, so each
+// variable must be referenced by its full literal name.
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+if (!url || !anonKey) {
+  throw new Error(
+    'Missing NEXT_PUBLIC_SUPABASE_URL or NEXT_PUBLIC_SUPABASE_ANON_KEY. Copy .env.example to .env.local and fill both in.'
+  );
+}
+
+export const SUPABASE_URL: string = url;
+export const SUPABASE_ANON_KEY: string = anonKey;
