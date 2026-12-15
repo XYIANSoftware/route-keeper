@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 
 export function DebugAuth() {
   const { user, loading } = useAuth();
-  const [sessionInfo, setSessionInfo] = useState<any>(null);
+  const [sessionInfo, setSessionInfo] = useState<{ session?: boolean; user?: string; error?: unknown } | null>(null);
 
   useEffect(() => {
     const checkSession = async () => {
