@@ -1,5 +1,7 @@
 # RouteKeeper
 
+[![CI](https://github.com/XYIANSoftware/route-keeper/actions/workflows/ci.yml/badge.svg)](https://github.com/XYIANSoftware/route-keeper/actions/workflows/ci.yml)
+
 A mobile-first web application for truck drivers to track drives, stops, and routes with GPS coordinates and comprehensive analytics.
 
 ## 🚛 Features
