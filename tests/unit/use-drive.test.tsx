@@ -16,6 +16,8 @@ import { AppContextProvider } from '@/providers/app-context';
 import { useAuth, useDrive } from '@/hooks';
 
 const USER = { id: 'user-1', email: 'bob@example.com' };
+// Deliberately different from the email local part, which is the fallback username.
+const PROFILE_USERNAME = 'big_rig_bob';
 const ACTIVE_DRIVE = { id: 'drive-1', user_id: USER.id, start_time: '2025-07-07T08:00:00.000Z' };
 
 const wrapper = ({ children }: { children: ReactNode }) => <AppContextProvider>{children}</AppContextProvider>;
@@ -29,13 +31,13 @@ let mock: ReturnType<typeof createSupabaseMock>;
 async function renderSignedIn(options: { activeDrive?: typeof ACTIVE_DRIVE | null } = {}) {
   mock.auth.getSession.mockResolvedValue({ data: { session: { user: USER } }, error: null });
   mock.onQuery(q => {
-    if (q.table === 'profiles') return { data: { id: USER.id, username: 'bob' }, error: null };
+    if (q.table === 'profiles') return { data: { id: USER.id, username: PROFILE_USERNAME }, error: null };
     if (isActiveDriveLookup(q)) return { data: options.activeDrive ?? null, error: null };
     if (q.table === 'drives' && q.calls[0][0] === 'select') return { data: [], error: null };
     return { data: null, error: null };
   });
   const view = renderHook(useApp, { wrapper });
-  await waitFor(() => expect(view.result.current.auth.user?.username).toBe('bob'));
+  await waitFor(() => expect(view.result.current.auth.user?.username).toBe(PROFILE_USERNAME));
   await waitFor(() => expect(view.result.current.drive.currentDrive).toEqual(options.activeDrive ?? null));
   return view;
 }
@@ -49,6 +51,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -62,7 +65,7 @@ describe('auth state', () => {
 
   it('loads the profile username for the session user', async () => {
     const { result } = await renderSignedIn();
-    expect(result.current.auth.user).toEqual({ id: USER.id, email: USER.email, username: 'bob' });
+    expect(result.current.auth.user).toEqual({ id: USER.id, email: USER.email, username: PROFILE_USERNAME });
   });
 
   it('falls back to the email local part when the profile cannot be read', async () => {
@@ -155,7 +158,6 @@ describe('stopDrive', () => {
     });
     expect(update.calls).toContainEqual(['eq', 'id', ACTIVE_DRIVE.id]);
     expect(result.current.drive.currentDrive).toBeNull();
-    vi.useRealTimers();
   });
 
   it('keeps the drive active when the update fails', async () => {

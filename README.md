@@ -73,7 +73,11 @@ supabase start      # local stack; prints the API URL and anon key
 supabase db reset   # applies supabase/migrations
 ```
 
+<<<<<<< HEAD
 For a hosted project, `supabase link` it and run `supabase db push` instead.
+=======
+For a new hosted project, `supabase link` it and run `supabase db push`. The migration is a baseline for an empty database.
+>>>>>>> test/vitest-playwright
 
 Put the API URL and anon key in `.env.local`:
 
