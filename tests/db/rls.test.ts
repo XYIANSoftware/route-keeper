@@ -40,6 +40,10 @@ beforeAll(async () => {
     create function auth.uid() returns uuid language sql stable
       as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth, public to anon, authenticated;
+    -- Supabase's default privileges: without the migration's own revokes and
+    -- grants, both API roles would get everything on new tables and functions.
+    alter default privileges in schema public grant all on tables to anon, authenticated;
+    alter default privileges in schema public grant execute on functions to anon, authenticated;
   `);
 
   const dir = join(process.cwd(), 'supabase', 'migrations');
@@ -87,12 +91,15 @@ describe('owner access', () => {
     expect(await as('authenticated', ALICE, 'select * from public.stops')).toHaveLength(1);
   });
 
-  it('lets a user end their own drive and bumps updated_at', async () => {
+  it('lets a user end their own drive, and the trigger owns updated_at', async () => {
+    // The client tries to backdate updated_at; the trigger must overwrite it.
     const rows = await as<{ bumped: boolean }>(
       'authenticated',
       ALICE,
-      `update public.drives set end_time = now() + interval '1 hour' where id = '${aliceDrive}'
-       returning updated_at >= created_at as bumped`
+      `update public.drives
+       set end_time = now() + interval '1 hour', updated_at = '2000-01-01'
+       where id = '${aliceDrive}'
+       returning updated_at > '2001-01-01' as bumped`
     );
     expect(rows).toEqual([{ bumped: true }]);
   });
@@ -163,11 +170,22 @@ describe('constraints', () => {
   });
 
   it('removes drives, stops and the profile when the auth user is deleted', async () => {
-    await db.exec(`delete from auth.users where id = '${ALICE}'`);
+    // Uses its own user so the other tests do not depend on running before this one.
+    const DAVE = '00000000-0000-0000-0000-00000000000d';
+    await db.exec(`insert into auth.users (id, email, raw_user_meta_data) values ('${DAVE}', 'dave@example.com', '{}')`);
+    const [drive] = await as<{ id: string }>(
+      'authenticated',
+      DAVE,
+      `insert into public.drives (user_id) values ('${DAVE}') returning id`
+    );
+    await as('authenticated', DAVE, `insert into public.stops (drive_id, category) values ('${drive.id}', 'rest')`);
+
+    await db.exec(`delete from auth.users where id = '${DAVE}'`);
+
     const { rows } = await db.query<{ drives: number; stops: number; profiles: number }>(`
-      select (select count(*)::int from public.drives) as drives,
-             (select count(*)::int from public.stops) as stops,
-             (select count(*)::int from public.profiles where id = '${ALICE}') as profiles
+      select (select count(*)::int from public.drives where user_id = '${DAVE}') as drives,
+             (select count(*)::int from public.stops where drive_id = '${drive.id}') as stops,
+             (select count(*)::int from public.profiles where id = '${DAVE}') as profiles
     `);
     expect(rows).toEqual([{ drives: 0, stops: 0, profiles: 0 }]);
   });
