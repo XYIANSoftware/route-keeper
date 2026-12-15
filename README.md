@@ -31,7 +31,7 @@ A mobile-first web application for truck drivers to track drives, stops, and rou
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 26 LTS (`nvm use`; 24+ supported)
 - npm or yarn
 - Supabase account
 
