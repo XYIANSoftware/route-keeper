@@ -92,11 +92,8 @@ export function DatabaseStatus() {
             <p className="text-yellow-800 dark:text-yellow-200 text-sm">
               <strong>To fix this:</strong>
               <br />
-              1. Go to your Supabase dashboard
-              <br />
-              2. Open the SQL editor
-              <br />
-              3. Run the contents of <code>supasetup.sql</code>
+              Apply the migrations in <code>supabase/migrations</code> (<code>supabase db reset</code>{' '}
+              locally, <code>supabase db push</code> for a linked project).
             </p>
           </div>
           <Button

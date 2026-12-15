@@ -55,7 +55,7 @@ npm install
 3. Set up environment variables:
 
 ```bash
-cp .env.template .env.local
+cp .env.example .env.local
 ```
 
 4. Configure your environment variables in `.env.local`:
@@ -66,13 +66,22 @@ NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
 
-5. Run the development server:
+5. Create the database. The schema, row-level security policies and signup trigger live in `supabase/migrations`:
+
+```bash
+supabase start      # local stack (needs Docker), prints the API URL and anon key
+supabase db reset   # applies supabase/migrations
+```
+
+For a hosted project, `supabase link` it and run `supabase db push`.
+
+6. Run the development server:
 
 ```bash
 npm run dev
 ```
 
-6. Open [http://localhost:3000](http://localhost:3000) in your browser.
+7. Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## 📱 Mobile Optimization
 
