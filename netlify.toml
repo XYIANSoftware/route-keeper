@@ -1,15 +1,13 @@
 [build]
   command = "npm run build"
   publish = ".next"
-  functions = "netlify/functions"
 
 [build.environment]
   NODE_VERSION = "26"
 
-[[redirects]]
-  from = "/*"
-  to = "/index.html"
-  status = 200
+# No redirects: Netlify's Next.js runtime (OpenNext) serves App Router pages,
+# dynamic [username] routes and the middleware. A catch-all rewrite to
+# /index.html is a static-SPA pattern and does not apply here.
 
 [[headers]]
   for = "/*"
@@ -18,7 +16,7 @@
     X-XSS-Protection = "1; mode=block"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
-    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(self)"
 
 [[headers]]
   for = "/_next/static/*"
