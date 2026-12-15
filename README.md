@@ -2,190 +2,146 @@
 
 [![CI](https://github.com/XYIANSoftware/route-keeper/actions/workflows/ci.yml/badge.svg)](https://github.com/XYIANSoftware/route-keeper/actions/workflows/ci.yml)
 
-A mobile-first web application for truck drivers to track drives, stops, and routes with GPS coordinates and comprehensive analytics.
+A mobile-first web app for truck drivers to log drives and stops with GPS coordinates. Start a drive, add gas / food / rest / maintenance stops along the way, stop the drive, and review the history.
 
-## 🚛 Features
+**Live:** https://route-keeper.netlify.app
 
-- **GPS Drive Tracking**: Start and stop drives with automatic GPS tracking
-- **Stop Management**: Record gas stops, food breaks, rest periods, and maintenance
-- **Mobile-First Design**: Optimized for mobile use with touch-friendly interface
-- **Real-time Analytics**: View detailed insights about your driving patterns
-- **Secure & Fast**: Built with modern tech stack for security and performance
-- **Responsive Design**: Works seamlessly across all devices
+> **Status (December 2026):** the landing, login and signup pages are live, but the hosted demo database has been retired, so you cannot sign in on the live site. Everything runs locally against your own Supabase project (see [Getting started](#getting-started)), and the sign-in → drive → stop flow is exercised in CI against a fake of the Supabase API.
 
-## 🎨 Design System
+<p>
+  <img src="docs/screenshots/landing.png" alt="Landing page on a phone" width="260" />
+  <img src="docs/screenshots/login.png" alt="Sign-in page on a phone" width="260" />
+</p>
 
-- **Theme**: Glossy dark brown/tan with cyan accents
-- **Mobile-First**: Responsive design optimized for mobile devices
-- **PrimeReact Components**: Modern UI components for consistent experience
-- **Tailwind CSS**: Utility-first styling for rapid development
+## Features
 
-## 🛠 Tech Stack
+- **Drive tracking**: start and stop a drive; start and end positions come from the browser's Geolocation API, with live elapsed time and distance while a drive is active
+- **Stops**: record gas, food, rest, maintenance or other stops on the active drive, each with optional notes and position
+- **History**: past drives with duration, straight-line distance and stop count
+- **Accounts**: email/password signup with email confirmation and a resend flow (Supabase Auth)
+- **Per-user data**: row-level security in Postgres; a user can only ever read or write their own profile, drives and stops
 
-- **Frontend**: Next.js 15.3.5+, React 18, TypeScript
-- **UI Framework**: PrimeReact with PrimeIcons and PrimeFlex
-- **Styling**: Tailwind CSS
-- **Forms**: React Hook Form with Zod validation
-- **Backend**: Supabase (Auth, Database, Storage)
-- **Deployment**: Netlify
+## Tech stack
 
-## 🚀 Getting Started
+| | |
+|---|---|
+| Framework | Next.js 16 (App Router, Turbopack), React 19, TypeScript 6 |
+| UI | PrimeReact 10, PrimeFlex, PrimeIcons |
+| Backend | Supabase: Auth and Postgres with row-level security |
+| Forms | React Hook Form, Zod 4 |
+| Tests | Vitest + React Testing Library, PGlite (RLS tests), Playwright |
+| Tooling | ESLint 10 (flat config), GitHub Actions, Dependabot |
+| Hosting | Netlify (Next.js runtime) |
+| Runtime | Node.js 26 LTS (`.nvmrc`); `engines` allows 24+ |
 
-### Prerequisites
+## Architecture
 
-- Node.js 26 LTS (`nvm use`; 24+ supported)
-- npm or yarn
-- Supabase account
+```
+Browser (client components)
+  │  AppContextProvider  ── auth state, current drive, drive list
+  │  useAuth / useDrive  ── the only API components use
+  │  navigator.geolocation ── position on start, stop and each added stop
+  ▼
+Supabase JS client ──► Supabase Auth (email + password, email confirmation)
+                  └──► PostgREST ──► Postgres
+                                      profiles ─ 1:1 with auth.users (signup trigger)
+                                      drives   ─ user_id → auth.users
+                                      stops    ─ drive_id → drives
+```
 
-### Installation
+- **App Router**: `/`, `/login`, `/signup`, `/auth/confirm`, `/auth/resend` are static; `/[username]/dashboard` and `/[username]/drives/[driveid]` are dynamic and render client-side from the signed-in user's data. `src/proxy.ts` (Next 16's replacement for `middleware.ts`) sets the security headers, including `Permissions-Policy: geolocation=(self)`.
+- **Data access is entirely client-side**, using the public anon key plus the user's session. That is safe only because of row-level security, so the database, not the UI, is the security boundary.
+- **RLS model** (`supabase/migrations`): every policy is scoped to the `authenticated` role and to the row's owner. `drives` are owned by `user_id`; `stops` are owned through their parent drive. Updates carry `WITH CHECK`, so a row cannot be handed to another user. The `anon` role has no table access. A `SECURITY DEFINER` trigger on `auth.users` creates the profile at signup and de-duplicates usernames.
+- **Geolocation flow**: `startDrive`, `stopDrive` and `addStop` each request a high-accuracy position with a 10 s timeout. If the user denies location or it times out, the action still succeeds and the coordinates are stored as `NULL`. While a drive is active, `DriveCard` polls the position every 10 s and accumulates haversine distance, ignoring jumps over a mile between samples.
 
-1. Clone the repository:
+## Getting started
+
+Prerequisites: Node.js 26 (`nvm use`), npm, and either the [Supabase CLI](https://supabase.com/docs/guides/cli) with Docker or a hosted Supabase project.
 
 ```bash
-git clone https://github.com/your-username/route-keeper.git
+git clone https://github.com/XYIANSoftware/route-keeper.git
 cd route-keeper
-```
-
-2. Install dependencies:
-
-```bash
-npm install
-```
-
-3. Set up environment variables:
-
-```bash
+nvm use
+npm ci
 cp .env.example .env.local
 ```
 
-4. Configure your environment variables in `.env.local`:
-
-```env
-# Supabase Configuration
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-```
-
-5. Create the database. The schema, row-level security policies and signup trigger live in `supabase/migrations`:
+Create the database. The schema, RLS policies and signup trigger live in `supabase/migrations`:
 
 ```bash
-supabase start      # local stack (needs Docker), prints the API URL and anon key
+supabase start      # local stack; prints the API URL and anon key
 supabase db reset   # applies supabase/migrations
 ```
 
-For a hosted project, `supabase link` it and run `supabase db push`.
+For a hosted project, `supabase link` it and run `supabase db push` instead.
 
-6. Run the development server:
+Put the API URL and anon key in `.env.local`:
+
+| Variable | |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase API URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon (public) key |
+
+Both are public by design. The app refuses to build or start without them.
 
 ```bash
-npm run dev
+npm run dev         # http://localhost:3000
 ```
 
-7. Open [http://localhost:3000](http://localhost:3000) in your browser.
+Note: the Content-Security-Policy in `src/proxy.ts` only allows connections to `https://*.supabase.co`. To use the local stack from the browser, add its origin to `connect-src` while developing.
 
-## 📱 Mobile Optimization
+## Scripts
 
-- Touch-friendly interface with large buttons and gestures
-- Responsive design that adapts to all screen sizes
-- Optimized performance for mobile networks
-- PWA capabilities for app-like experience
+| | |
+|---|---|
+| `npm run dev` | development server |
+| `npm run build` / `npm start` | production build and server |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | `tsc --noEmit` |
+| `npm test` | unit tests and database RLS tests (Vitest) |
+| `npm run test:coverage` | the same, with coverage |
+| `npm run test:e2e` | Playwright smoke tests against a production build |
 
-## 🎯 Key Components
+## Testing
 
-### Header Component
+- **Unit** (`tests/unit`): the auth/drive context with a mocked Supabase client and mocked `navigator.geolocation`; form schemas; distance and time helpers.
+- **Database** (`tests/db`): applies the real migrations to an in-memory Postgres ([PGlite](https://pglite.dev)) and checks the RLS model as each role: owner access, isolation between users, anonymous denial, the signup trigger. No Docker required.
+- **End to end** (`e2e`): mobile Chromium against a production build, with the Supabase API replaced by an in-test fake. Covers sign in → start drive with GPS → add stop → stop drive. First run: `npx playwright install chromium`.
 
-- Mobile hamburger menu with sidebar navigation
-- Desktop navigation with user profile
-- Fixed 75x75 logo with responsive sizing
-- Glossy dark brown/tan theme with cyan accents
-
-### Home Page Sections
-
-- **Hero Section**: Eye-catching introduction with CTA buttons
-- **Features Section**: Highlighted features with interactive cards
-- **Stats Section**: Social proof with testimonials
-- **CTA Section**: Final call-to-action with trial information
-
-### Authentication
-
-- Secure signup/login with Supabase Auth
-- **Email Confirmation**: Required for new accounts with professional confirmation flow
-- **Resend Functionality**: Users can request new confirmation emails
-- Form validation with React Hook Form and Zod
-- Error handling and user feedback
-- Profile creation with automatic triggers
-
-## 📊 Database Schema
-
-The application uses Supabase with the following main tables:
-
-- `profiles`: User profile information
-- `drives`: Drive tracking data with GPS coordinates
-- `stops`: Stop information and categorization
-- `analytics`: Aggregated analytics data
-
-## 🔧 Development
-
-### Code Style
-
-- TypeScript for type safety
-- ESLint and Prettier for code formatting
-- Mobile-first responsive design
-- Component-driven architecture
-
-### File Structure
+## Project structure
 
 ```
 src/
-├── app/                 # Next.js app router pages
-├── components/          # Reusable React components
-│   ├── common/         # Common UI components
-│   ├── forms/          # Form components
-│   ├── layout/         # Layout components
-│   └── sections/       # Page section components
-├── hooks/              # Custom React hooks
-├── providers/          # Context providers
-├── types/              # TypeScript type definitions
-├── utils/              # Utility functions
-└── styles/             # Global styles
+├── app/            routes (App Router)
+├── components/     UI: DriveCard, DriveList, forms, layout, landing sections
+├── providers/      AppContextProvider (auth + drive state), PrimeReact provider
+├── hooks/          useAuth, useDrive
+├── lib/            Supabase client, env, zod schemas
+├── utils/          geo and time helpers
+├── constants/      routes, stop categories, validation rules
+├── types/          shared TypeScript types
+└── proxy.ts        security headers and cache control
+supabase/           config and SQL migrations
+tests/  e2e/        Vitest and Playwright suites
 ```
 
-## 🚀 Deployment
+## Deployment
 
-### Netlify Deployment
+Netlify builds `main` with `npm run build` on Node 26 using its Next.js runtime (`netlify.toml`). Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the site's environment variables, and add the site URL plus `/auth/confirm` to the Supabase project's allowed redirect URLs.
 
-1. Connect your GitHub repository to Netlify
-2. Set environment variables in Netlify dashboard
-3. Deploy automatically on push to main branch
+## Known limitations
 
-### Environment Variables
+- The dashboard and drive-detail pages use some utility class names that no stylesheet currently defines, so their layout is rough on narrow screens.
+- Distance is straight-line between sampled positions, not road distance, and tracking only runs while the page is open.
+- `manifest.json` is present but there is no service worker, so the app does not work offline.
 
-- `NEXT_PUBLIC_SUPABASE_URL`: Your Supabase project URL
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Your Supabase anonymous key
+## Contributors
 
-**Geocoding Service:** RouteKeeper uses [Geocode.maps](https://geocode.maps.co/) for reverse geocoding, which is free and doesn't require an API key.
+- [XYIAN](https://github.com/XYIAN) (Kyle Dilbeck)
+- [Afro104](https://github.com/Afro104)
 
-## 📄 Legal
+See [CHANGELOG.md](CHANGELOG.md) for version history.
 
-- [Terms of Service](/terms)
-- [Privacy Policy](/privacy)
+## License
 
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Run tests and build
-5. Submit a pull request
-
-## 📝 Changelog
-
-See [CHANGELOG.md](CHANGELOG.md) for detailed version history.
-
-## 📞 Support
-
-For support, email support@routekeeper.com or create an issue in the repository.
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+[MIT](LICENSE)

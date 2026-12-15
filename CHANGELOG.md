@@ -5,6 +5,27 @@ All notable changes to RouteKeeper will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+- Next.js 15.3.5 → 16.5.1 (via 15.5.29) and a regenerated lockfile: `npm audit` 17 advisories (3 critical) → 0
+- Row-level security consolidated into one migration: policies scoped to the `authenticated` role with `WITH CHECK` on updates, no table access for `anon`
+- Hard-coded Supabase URL and anon key removed from source; configuration comes from the environment only
+
+### Changed
+- React 19.3, TypeScript 6.0, ESLint 10 flat config, Zod 4, Node.js 26 LTS
+- `middleware.ts` → `proxy.ts` (Next 16)
+- Netlify: `geolocation=(self)` instead of blocking geolocation; SPA redirect removed
+
+### Added
+- `supabase/migrations` baseline schema and `.env.example`
+- Vitest unit tests, in-memory Postgres RLS tests and a Playwright smoke test
+- GitHub Actions CI and Dependabot
+- MIT `LICENSE`
+
+### Removed
+- Ad-hoc SQL patches at the repo root and the `dev-tools/` debug scripts
+
 ## [2.0.0] - 2024-12-19
 
 ### 🚀 Major Release: Production-Ready Email Confirmation System
