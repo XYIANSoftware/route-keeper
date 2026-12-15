@@ -28,7 +28,7 @@ A mobile-first web app for truck drivers to log drives and stops with GPS coordi
 | Backend | Supabase: Auth and Postgres with row-level security |
 | Forms | React Hook Form, Zod 4 |
 | Tests | Vitest + React Testing Library, PGlite (RLS tests), Playwright |
-| Tooling | ESLint 10 (flat config), GitHub Actions, Dependabot |
+| Tooling | ESLint 10 (flat config), GitHub Actions |
 | Hosting | Netlify (Next.js runtime) |
 | Runtime | Node.js 26 LTS (`.nvmrc`); `engines` allows 24+ |
 
@@ -131,6 +131,7 @@ These are left as they are; the project is retired.
 
 - The dashboard and drive-detail pages use some utility class names that no stylesheet currently defines, so their layout is rough on narrow screens.
 - Distance is straight-line between sampled positions, not road distance, and tracking only runs while the page is open.
+- The server-side Supabase clients look for the session under a different cookie name than the browser client writes, so only the browser ever sees the signed-in user. Data access is client-side, so the app still works (#26).
 - `manifest.json` is present but there is no service worker, so the app does not work offline.
 
 ## Contributors
