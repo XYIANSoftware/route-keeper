@@ -4,9 +4,7 @@
 
 A mobile-first web app for truck drivers to log drives and stops with GPS coordinates. Start a drive, add gas / food / rest / maintenance stops along the way, stop the drive, and review the history.
 
-**Live:** https://route-keeper.netlify.app
-
-> **Status (December 2026):** the landing, login and signup pages are live, but the hosted demo database has been retired, so you cannot sign in on the live site. Everything runs locally against your own Supabase project (see [Getting started](#getting-started)), and the sign-in → drive → stop flow is exercised in CI against a fake of the Supabase API.
+> **Retired (December 2026).** RouteKeeper was a 2025 demo project and is no longer maintained or hosted. The public demo at `route-keeper.netlify.app` has been taken down: its Supabase database project no longer exists, so nobody could sign in. The code is kept here as a reference, with dependencies, tests and CI brought up to date before retirement. It still runs locally against your own Supabase project; see [Getting started](#getting-started).
 
 <p>
   <img src="docs/screenshots/landing.png" alt="Landing page on a phone" width="260" />
@@ -125,9 +123,11 @@ tests/  e2e/        Vitest and Playwright suites
 
 ## Deployment
 
-Netlify builds `main` with `npm run build` on Node 26 using its Next.js runtime (`netlify.toml`). Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the site's environment variables, and add the site URL plus `/auth/confirm` to the Supabase project's allowed redirect URLs.
+There is no hosted deployment any more. To host your own copy, `netlify.toml` is set up for Netlify's Next.js runtime (`npm run build` on Node 26). Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the site's environment variables, and add the site URL plus `/auth/confirm` to your Supabase project's allowed redirect URLs.
 
 ## Known limitations
+
+These are left as they are; the project is retired.
 
 - The dashboard and drive-detail pages use some utility class names that no stylesheet currently defines, so their layout is rough on narrow screens.
 - Distance is straight-line between sampled positions, not road distance, and tracking only runs while the page is open.

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Retired
+- The project is retired: the hosted demo is offline and the README says so. The code remains as a reference and runs locally with your own Supabase project
+
 ### Security
 - Next.js 15.3.5 → 16.5.1 (via 15.5.29) and a regenerated lockfile: `npm audit` 17 advisories (3 critical) → 0
 - Row-level security consolidated into one migration: policies scoped to the `authenticated` role with `WITH CHECK` on updates, no table access for `anon`
