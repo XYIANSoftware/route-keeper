@@ -88,8 +88,6 @@ Both are public by design. The app refuses to build or start without them.
 npm run dev         # http://localhost:3000
 ```
 
-Note: the Content-Security-Policy in `src/proxy.ts` only allows connections to `https://*.supabase.co`. To use the local stack from the browser, add its origin to `connect-src` while developing.
-
 ## Scripts
 
 | | |
