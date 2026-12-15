@@ -8,6 +8,8 @@ import { Dialog } from 'primereact/dialog';
 import { Drive, DriveWithStops } from '@/types';
 import { useDrive } from '@/hooks';
 import { supabase } from '@/lib/supabase-config';
+import { calculateDistance } from '@/utils/geo';
+import { formatDuration } from '@/utils/time';
 
 export function DriveList() {
   const { drives, loading } = useDrive();
@@ -15,36 +17,12 @@ export function DriveList() {
   const [modalVisible, setModalVisible] = useState(false);
 
 
-  const formatDuration = (startTime: string, endTime?: string) => {
-    if (!endTime) return 'In Progress';
-    const start = new Date(startTime).getTime();
-    const end = new Date(endTime).getTime();
-    const duration = end - start;
-    const hours = Math.floor(duration / (1000 * 60 * 60));
-    const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
-    return `${hours}h ${minutes}m`;
-  };
-
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString();
   };
 
   const formatDateTime = (dateString: string) => {
     return new Date(dateString).toLocaleString();
-  };
-
-  // Calculate distance between two GPS coordinates using Haversine formula
-  const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
-    const R = 3959; // Earth's radius in miles
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLon = (lon2 - lon1) * Math.PI / 180;
-    const a = 
-      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-      Math.sin(dLon / 2) * Math.sin(dLon / 2);
-    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-    const distance = R * c;
-    return distance;
   };
 
   const getDriveDistance = (drive: Drive): number | null => {

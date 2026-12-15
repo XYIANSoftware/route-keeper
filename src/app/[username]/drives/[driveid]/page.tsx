@@ -9,6 +9,7 @@ import { useAuth, useDrive } from '@/hooks';
 import { useParams, useRouter } from 'next/navigation';
 import { DriveWithStops } from '@/types';
 import Link from 'next/link';
+import { formatDuration } from '@/utils/time';
 
 export default function DriveDetailPage() {
   const { username, driveid } = useParams<{ username: string; driveid: string }>();
@@ -33,16 +34,6 @@ export default function DriveDetailPage() {
       }
     }
   }, [user, username, drives, driveid, authLoading, router]);
-
-  const formatDuration = (startTime: string, endTime?: string) => {
-    if (!endTime) return 'In Progress';
-    const start = new Date(startTime).getTime();
-    const end = new Date(endTime).getTime();
-    const duration = end - start;
-    const hours = Math.floor(duration / (1000 * 60 * 60));
-    const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
-    return `${hours}h ${minutes}m`;
-  };
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString();
