@@ -9,6 +9,11 @@
 --   stops     owned through their drive (drive_id -> drives.user_id)
 -- Row-level security restricts every table to its owner. The anon role has no
 -- table access at all.
+--
+-- This is a baseline for a new database. A project that was set up with the old
+-- setup script already has these objects, so `supabase db push` would fail with
+-- "already exists"; reset that database (or drop the old objects) first rather
+-- than marking this migration as applied, which would skip the tighter grants.
 
 -- ---------------------------------------------------------------------------
 -- Tables
