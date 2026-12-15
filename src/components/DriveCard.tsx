@@ -8,24 +8,12 @@ import { Dialog } from 'primereact/dialog';
 import { Drive, Stop } from '@/types';
 import { useDrive } from '@/providers/app-context';
 import { StopForm } from '@/components/forms/StopForm';
+import { calculateDistance } from '@/utils/geo';
+import { formatElapsed } from '@/utils/time';
 import { supabase } from '@/lib/supabase-config';
 
 interface DriveCardProps {
   drive?: Drive;
-}
-
-// Haversine distance in miles between two coordinates.
-function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 3959; // Earth's radius in miles
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLon = (lon2 - lon1) * Math.PI / 180;
-  const a = 
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  const distance = R * c;
-  return distance;
 }
 
 export function DriveCard({ drive }: DriveCardProps) {
@@ -132,21 +120,11 @@ export function DriveCard({ drive }: DriveCardProps) {
     }
   }, [currentDrive]);
 
-  const formatTime = (ms: number) => {
-    const hours = Math.floor(ms / (1000 * 60 * 60));
-    const minutes = Math.floor((ms % (1000 * 60 * 60)) / (1000 * 60));
-    const seconds = Math.floor((ms % (1000 * 60)) / 1000);
-
-    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds
-      .toString()
-      .padStart(2, '0')}`;
-  };
-
   const getDriveDuration = (drive: Drive) => {
     if (!drive.end_time) return null;
     const start = new Date(drive.start_time).getTime();
     const end = new Date(drive.end_time).getTime();
-    return formatTime(end - start);
+    return formatElapsed(end - start);
   };
 
   const handleStopDrive = async () => {
@@ -204,7 +182,6 @@ export function DriveCard({ drive }: DriveCardProps) {
     return icons[category as keyof typeof icons] || 'pi pi-ellipsis-h';
   };
 
-  // Calculate distance between two GPS coordinates using Haversine formula
   // Get total distance for the drive
   const getDriveDistance = (): number | null => {
     if (startLocation.latitude && startLocation.longitude && endLocation.latitude && endLocation.longitude) {
@@ -244,7 +221,7 @@ export function DriveCard({ drive }: DriveCardProps) {
   if (!activeDrive) return null;
 
   const isActive = !activeDrive.end_time;
-  const duration = isActive ? formatTime(elapsedTime) : getDriveDuration(activeDrive);
+  const duration = isActive ? formatElapsed(elapsedTime) : getDriveDuration(activeDrive);
 
   return (
     <Card className="mb-4">

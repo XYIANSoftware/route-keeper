@@ -7,24 +7,10 @@ import { FormInput } from '@/components/inputs/FormInput';
 import { FormPassword } from '@/components/inputs/FormPassword';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
+import { loginSchema, signupSchema, type LoginForm, type SignupForm } from '@/lib/schemas';
 import { useAuth } from '@/hooks';
 import Link from 'next/link';
 import { LoadingImage } from '@/components';
-
-const loginSchema = z.object({
-  email: z.string().email('Please enter a valid email'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-});
-
-const signupSchema = z.object({
-  username: z.string().min(3, 'Username must be at least 3 characters'),
-  email: z.string().email('Please enter a valid email'),
-  password: z.string().min(6, 'Password must be at least 6 characters'),
-});
-
-type LoginForm = z.infer<typeof loginSchema>;
-type SignupForm = z.infer<typeof signupSchema>;
 
 interface AuthFormProps {
   mode: 'login' | 'signup';

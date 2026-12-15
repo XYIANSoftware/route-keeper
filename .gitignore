@@ -45,3 +45,8 @@ dev.txt
 
 # keep the template
 !.env.example
+
+# testing
+/test-results/
+/playwright-report/
+/blob-report/
